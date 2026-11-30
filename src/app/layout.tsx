@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Noto_Serif_Thai, Prompt } from "next/font/google";
+import localFont from "next/font/local";
 import { CartProvider } from "@/components/cart";
 import { listBonusTiers } from "@/lib/bonus";
 import { Nav } from "@/components/nav";
@@ -15,19 +15,33 @@ import { listOnSale } from "@/lib/products";
 import { getSettings } from "@/lib/settings";
 import "./globals.css";
 
-const prompt = Prompt({
+// 🔤 ฟอนต์เก็บไว้ในโปรเจกต์เอง (src/app/fonts) ไม่ได้ดึงจาก Google ตอนบิลด์
+//    เคยเจอจริง 2026-11-30: Vercel ต่อ fonts.googleapis.com ไม่ติดตอนบิลด์ แล้วบิลด์ล้มทั้งงาน
+//    ไฟล์มาจาก Google Fonts (Prompt, Noto Serif Thai — SIL Open Font License) แปลงเป็น woff2 แล้ว
+const prompt = localFont({
   variable: "--font-prompt",
-  subsets: ["thai", "latin"],
-  weight: ["300", "400", "500", "600", "700"],
   display: "swap",
+  fallback: ["Segoe UI", "system-ui", "sans-serif"],
+  src: [
+    { path: "./fonts/prompt-300.woff2", weight: "300", style: "normal" },
+    { path: "./fonts/prompt-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/prompt-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/prompt-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/prompt-700.woff2", weight: "700", style: "normal" },
+  ],
 });
 
 // หัวข้อ: ฟอนต์ไทยมีเชิง ให้ความรู้สึกพรีเมียม
-const serif = Noto_Serif_Thai({
+const notoSerifThai = localFont({
   variable: "--font-serif",
-  subsets: ["thai", "latin"],
-  weight: ["400", "500", "600", "700"],
   display: "swap",
+  fallback: ["Georgia", "serif"],
+  src: [
+    { path: "./fonts/notoserifthai-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/notoserifthai-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/notoserifthai-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/notoserifthai-700.woff2", weight: "700", style: "normal" },
+  ],
 });
 
 export const metadata: Metadata = {
@@ -56,7 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="th">
-      <body className={`${prompt.variable} ${serif.variable} font-sans`}>
+      <body className={`${prompt.variable} ${notoSerifThai.variable} font-sans`}>
         <div className="aurora">
           <i />
         </div>
