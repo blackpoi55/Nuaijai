@@ -1,0 +1,1 @@
+ALTER TABLE "streamers" ADD COLUMN "tester" boolean DEFAULT false NOT NULL;

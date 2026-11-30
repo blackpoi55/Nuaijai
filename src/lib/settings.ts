@@ -12,7 +12,12 @@ export type ShopSettings = {
   contactUrl: string; // ลิงก์ทักแอดมิน (Discord) ให้ตรวจสลิปเร็ว
   wheelOpen: boolean; // วงล้อเสี่ยงโชค
   bahtPerSpin: number; // ซื้อสะสมกี่บาทได้ 1 สิทธิ์หมุน
+  streamMode: StreamMode; // ระบบสตรีมเมอร์ TikTok: on = เปิดใช้งาน • test = เฉพาะผู้ทดสอบ • off = ปิด
 };
+
+/** สวิตช์ระบบสตรีมเมอร์ TikTok (แอดมินกดในหน้า /admin/stream) */
+export type StreamMode = "on" | "test" | "off";
+export const STREAM_MODES: StreamMode[] = ["on", "test", "off"];
 
 const DEFAULTS: ShopSettings = {
   robuxPerBaht: DEFAULT_ROBUX_PER_BAHT,
@@ -24,6 +29,7 @@ const DEFAULTS: ShopSettings = {
   contactUrl: "https://discord.com/users/335392827938832384",
   wheelOpen: true,
   bahtPerSpin: 100,
+  streamMode: "on",
 };
 
 export async function getSettings(): Promise<ShopSettings> {
@@ -35,6 +41,7 @@ export async function getSettings(): Promise<ShopSettings> {
   }
   if (!(out.robuxPerBaht >= 1)) out.robuxPerBaht = DEFAULT_ROBUX_PER_BAHT;
   if (!(out.bahtPerSpin >= 1)) out.bahtPerSpin = 100;
+  if (!STREAM_MODES.includes(out.streamMode)) out.streamMode = "on";
   return out;
 }
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Disc3, LogOut, Shield, ShoppingBag, Store, Ticket, User, Wallet } from "lucide-react";
+import { ChevronDown, Disc3, LogOut, Radio, Shield, ShoppingBag, Store, Ticket, User, Wallet } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 import { formatBaht } from "@/lib/pricing";
 import { NotificationBell } from "./bell";
@@ -18,6 +18,9 @@ const LINKS = [
   { href: "/wheel", label: "วงล้อ", icon: Disc3 },
   { href: "/orders", label: "โค้ดของฉัน", icon: Ticket },
 ];
+
+// โชว์เฉพาะแถบบนจอใหญ่ — แถบล่างบนมือถือเป็น 5 ช่องพอดีแล้ว
+const DESKTOP_ONLY = [{ href: "/streamer", label: "สตรีมเมอร์", icon: Radio }];
 
 export function Logo() {
   return (
@@ -42,7 +45,7 @@ export function Nav({ user, vapidKey }: { user: NavUser; vapidKey: string }) {
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
           <Logo />
           <nav className="ml-4 hidden items-center gap-0.5 lg:flex">
-            {LINKS.map((l) => (
+            {[...LINKS, ...DESKTOP_ONLY].map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
@@ -136,6 +139,7 @@ function UserMenu({ user }: { user: NonNullable<NavUser> }) {
           </div>
           <MenuLink href="/orders" icon={Ticket} label="โค้ดของฉัน" onClick={() => setOpen(false)} />
           <MenuLink href="/topup" icon={Wallet} label="เติมแต้ม / ประวัติ" onClick={() => setOpen(false)} />
+          <MenuLink href="/streamer" icon={Radio} label="สตรีมเมอร์ TikTok" onClick={() => setOpen(false)} />
           {user.admin && <MenuLink href="/admin" icon={Shield} label="หลังบ้านแอดมิน" onClick={() => setOpen(false)} />}
           <InstallButton className="!w-full !justify-start !rounded-xl !border-0 !bg-transparent !px-3 hover:!bg-white/5 [&>span]:!inline" />
           <form action={logoutAction}>

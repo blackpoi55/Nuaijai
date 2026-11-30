@@ -361,6 +361,106 @@ export const bonusRules = pgTable("bonus_rules", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// ───────────────────── สตรีมเมอร์ TikTok (เอฟเฟกต์แกล้งในเกม) ─────────────────────
+// ☠️ ระบบนี้ "ห้าม" ให้เงิน/ไอเทมในเกมเด็ดขาด — เป็นเอฟเฟกต์ชั่วคราวบนตัวสตรีมเมอร์เท่านั้น
+// ทางไหล: TikTok → TikFinity (Trigger WebHook) → /api/stream/hook/<uid>/<token>/<cardId>
+//          → Open Cloud MessagingService → add-on StreamFx ในเซิร์ฟที่สตรีมเมอร์อยู่
+
+export const streamers = pgTable(
+  "streamers",
+  {
+    id: serial("id").primaryKey(),
+    robloxId: bigint("roblox_id", { mode: "number" }).notNull().unique(),
+    name: text("name"), // @username
+    displayName: text("display_name"),
+    token: text("token").notNull(), // กุญแจใน URL webhook (สุ่มใหม่ได้ด้วยปุ่มในเว็บ)
+    live: boolean("live").notNull().default(false), // กด "เริ่มสตรีม" แล้วหรือยัง (ไม่กด = ของขวัญไม่เข้า)
+    liveSince: timestamp("live_since", { withTimezone: true }),
+    lastFireAt: timestamp("last_fire_at", { withTimezone: true }), // กันยิงรัว (เพดานรวมต่อคน)
+    lastLogAt: timestamp("last_log_at", { withTimezone: true }), // กันเขียน log ท่วมตอนโดนสแปม
+    fireCount: integer("fire_count").notNull().default(0),
+    blocked: boolean("blocked").notNull().default(false), // แอดมินปิดคนนี้
+    tester: boolean("tester").notNull().default(false), // ผู้ทดสอบ — ยิงได้แม้แอดมินตั้งโหมด "เฉพาะผู้ทดสอบ"
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("streamers_live_idx").on(t.live)],
+);
+
+// การ์ด 1 ใบ = ลิงก์ 1 เส้นที่เอาไปวางใน TikFinity
+export const streamCards = pgTable(
+  "stream_cards",
+  {
+    id: serial("id").primaryKey(),
+    streamerId: integer("streamer_id")
+      .notNull()
+      .references(() => streamers.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // ตรงกับ key ใน src/data/streamFx.ts
+    params: jsonb("params").$type<Record<string, string | number>>().notNull().default(sql`'{}'::jsonb`),
+    cooldownSec: integer("cooldown_sec").notNull().default(5),
+    enabled: boolean("enabled").notNull().default(true),
+    lastFiredAt: timestamp("last_fired_at", { withTimezone: true }),
+    fireCount: integer("fire_count").notNull().default(0),
+    sortOrder: integer("sort_order").notNull().default(100),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("stream_cards_owner_idx").on(t.streamerId)],
+);
+
+// รหัส 6 หลักที่ขอจากในเกม → เอามากรอกในเว็บเพื่อผูกบัญชี (ใช้ได้ครั้งเดียว หมดอายุเอง)
+export const streamLinkCodes = pgTable(
+  "stream_link_codes",
+  {
+    code: text("code").primaryKey(), // 6 หลัก
+    robloxId: bigint("roblox_id", { mode: "number" }).notNull(),
+    name: text("name"),
+    displayName: text("display_name"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("stream_codes_roblox_idx").on(t.robloxId)],
+);
+
+// ช่วงที่สตรีม: ใครสตรีมตอนไหน ยิงไปกี่ครั้ง
+export const streamSessions = pgTable(
+  "stream_sessions",
+  {
+    id: serial("id").primaryKey(),
+    streamerId: integer("streamer_id")
+      .notNull()
+      .references(() => streamers.id, { onDelete: "cascade" }),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    fires: integer("fires").notNull().default(0),
+  },
+  (t) => [index("stream_sessions_owner_idx").on(t.streamerId, t.id)],
+);
+
+// ทุกครั้งที่ลิงก์ถูกยิง — แอดมินเปิดดูย้อนหลังได้
+// result: ok = ส่งเข้าเกมแล้ว • cooldown • rate = ยิงรัวเกิน • offline = ไม่ได้กดเริ่มสตรีม
+//         disabled = ปิดการ์ดไว้ • blocked = แอดมินปิด • closed = แอดมินปิดระบบ/เปิดเฉพาะผู้ทดสอบ
+//         notfound = ลิงก์ผิด • error = Open Cloud ล้ม
+export const streamLog = pgTable(
+  "stream_log",
+  {
+    id: serial("id").primaryKey(),
+    streamerId: integer("streamer_id").references(() => streamers.id, { onDelete: "cascade" }),
+    cardId: integer("card_id"),
+    kind: text("kind").notNull().default(""),
+    result: text("result").notNull(),
+    source: text("source").notNull().default("hook"), // hook = TikFinity • test = ปุ่มลองเล่น • live = เปิด/ปิดสตรีม
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("stream_log_owner_idx").on(t.streamerId, t.id), index("stream_log_created_idx").on(t.createdAt)],
+);
+
+export type Streamer = typeof streamers.$inferSelect;
+export type StreamCard = typeof streamCards.$inferSelect;
+export type StreamLogRow = typeof streamLog.$inferSelect;
+
 export type User = typeof users.$inferSelect;
 export type BonusRule = typeof bonusRules.$inferSelect;
 export type GiftCode = typeof giftCodes.$inferSelect;
