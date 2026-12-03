@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, CheckCircle2, Clock, Flame, Plus, X } from "lucide-react";
+import { Bell, CheckCircle2, Clock, Flame, PiggyBank, Plus, X } from "lucide-react";
 import type { PublicProduct } from "@/lib/products";
 import { formatNumber, itemBaht } from "@/lib/pricing";
 import { AddToCartButton, useCart } from "./cart";
 import { festivalOf } from "@/lib/festivals";
 import { Countdown, endLabel, formatLeft, thaiDay, thaiWhen, useCountdown } from "./countdown";
 import { PassIcon } from "./ui";
+import { packDeal } from "@/lib/packs";
 
 export function daysLeft(iso: string | null) {
   if (!iso) return null;
@@ -42,15 +43,6 @@ function SaleBadge({ p, upcoming }: { p: PublicProduct; upcoming?: boolean }) {
   );
 }
 
-/** แพ็ค: ราคาซื้อแยก (บาท) และลดกี่ % */
-function packDeal(p: PublicProduct, rate: number) {
-  if (!p.compareRobux) return null;
-  const full = itemBaht(p.compareRobux, rate);
-  const pay = itemBaht(p.priceRobux, rate);
-  const off = Math.round((1 - pay / full) * 100);
-  return off > 0 ? { full, off } : null;
-}
-
 export function ProductCard({ p, index = 0, upcoming = false }: { p: PublicProduct; index?: number; upcoming?: boolean }) {
   const { rate, qty, add } = useCart();
   const [open, setOpen] = useState(false);
@@ -61,7 +53,7 @@ export function ProductCard({ p, index = 0, upcoming = false }: { p: PublicProdu
     <>
       <article
         onClick={() => setOpen(true)}
-        className="pass-card glass animate-rise group flex cursor-pointer flex-col rounded-[1.75rem] p-2.5 transition-transform duration-500 sm:p-3"
+        className={`pass-card glass animate-rise group flex cursor-pointer flex-col rounded-[1.75rem] p-2.5 transition-transform duration-500 sm:p-3 ${deal ? "ring-2 ring-danger/80" : ""}`}
         style={{ ["--c" as string]: p.color, animationDelay: `${index * 50}ms` }}
       >
         <div className="glow" />
@@ -70,7 +62,13 @@ export function ProductCard({ p, index = 0, upcoming = false }: { p: PublicProdu
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/50 to-transparent" />
           <SaleBadge p={p} upcoming={upcoming} />
           {deal && !p.saleEnd && !upcoming && (
-            <span className="absolute left-2.5 top-2.5 rounded-xl bg-danger px-2.5 py-1 text-xs font-bold text-white shadow-lg">ลด {deal.off}%</span>
+            <span className="absolute left-2 top-2 flex flex-col items-center rounded-2xl bg-gradient-to-br from-danger to-orange-500 px-2.5 py-1 leading-none text-white shadow-lg shadow-danger/40 sm:left-2.5 sm:top-2.5 sm:px-3 sm:py-1.5">
+              <span className="text-[11px] font-bold">ลด</span>
+              <span className="font-display text-xl font-extrabold sm:text-2xl">{deal.off}%</span>
+            </span>
+          )}
+          {deal?.n && (
+            <span className="absolute bottom-2 left-2 rounded-xl bg-black/70 px-2.5 py-0.5 font-display text-lg font-extrabold text-white backdrop-blur sm:bottom-2.5 sm:left-2.5">×{deal.n}</span>
           )}
           {inCart > 0 && (
             <span className="absolute bottom-2.5 right-2.5 grid size-6 place-items-center rounded-full bg-gold text-[11px] font-bold text-ink">{inCart}</span>
@@ -78,6 +76,11 @@ export function ProductCard({ p, index = 0, upcoming = false }: { p: PublicProdu
         </div>
         <div className="flex flex-1 flex-col px-1.5 pb-1 pt-3.5">
           <h3 className="line-clamp-1 text-base font-medium sm:text-lg">{p.name}</h3>
+          {deal && (
+            <p className="mt-1.5 flex w-fit items-center gap-1 rounded-lg bg-leaf/15 px-2 py-0.5 text-xs font-bold text-leaf sm:text-sm">
+              <PiggyBank className="size-3.5 shrink-0 sm:size-4" /> ประหยัด ฿{formatNumber(deal.save)}
+            </p>
+          )}
           <div className="mt-auto flex items-end justify-between gap-2 pt-2">
             <div className="leading-tight">
               {deal ? (
@@ -158,6 +161,21 @@ export function PerksModal({ p, onClose, upcoming = false }: { p: PublicProduct;
                   <p className="font-display text-lg font-semibold text-champagne">
                     {upcoming ? "อีก " : "เหลือเวลา "}
                     <Countdown to={(upcoming ? p.saleStart : p.saleEnd)!} />
+                  </p>
+                </div>
+              </div>
+            )}
+            {deal && (
+              <div className="mb-5 flex items-center gap-3 rounded-2xl border border-leaf/30 bg-leaf/[0.08] px-4 py-3">
+                <PiggyBank className="size-8 shrink-0 text-leaf" strokeWidth={1.75} />
+                <div className="min-w-0 leading-snug">
+                  <p className="font-display text-xl font-bold text-leaf">
+                    ประหยัด ฿{formatNumber(deal.save)} <span className="ml-1 rounded-lg bg-danger px-1.5 py-0.5 align-middle text-xs text-white">ลด {deal.off}%</span>
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {deal.n && deal.unit ? `ซื้อทีละชิ้น ${deal.n} × ฿${formatNumber(deal.unit)} = ` : "ซื้อแยก "}
+                    <span className="line-through">฿{formatNumber(deal.full)}</span> → แพ็คนี้ ฿{formatNumber(deal.pay)}
+                    {deal.each && <> • ตกชิ้นละ ฿{deal.each.toLocaleString("th-TH", { maximumFractionDigits: 2 })}</>}
                   </p>
                 </div>
               </div>

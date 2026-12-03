@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useTransition } from "react";
-import { Gift, Minus, Plus, ShoppingBag, Sparkles, Ticket, TicketPercent, Trash2, Wallet, X } from "lucide-react";
+import { Gift, Minus, PiggyBank, Plus, ShoppingBag, Sparkles, Ticket, TicketPercent, Trash2, Wallet, X } from "lucide-react";
 import { checkDiscountCouponAction } from "@/app/actions/coupon";
 import { checkoutAction } from "@/app/actions/shop";
 import type { PublicProduct } from "@/lib/products";
 import { cartBaht, formatBaht, formatNumber } from "@/lib/pricing";
 import type { BonusTier } from "@/lib/bonus-shared";
 import { BonusBar } from "./bonus-bar";
+import { packDeal } from "@/lib/packs";
 import { PassIcon } from "./ui";
 
 type Mode = "single" | "split";
@@ -197,6 +198,7 @@ function CartDrawer() {
   const lines = c.products.filter((p) => c.qty[p.id]);
   const hasMulti = lines.some((p) => p.kind === "pass" && c.qty[p.id] > 1);
   const effMode: Mode = hasMulti ? "split" : mode;
+  const packSave = lines.reduce((s, p) => s + (packDeal(p, c.rate)?.save ?? 0) * c.qty[p.id], 0);
   const codeCount = effMode === "single" ? (lines.length ? 1 : 0) : c.count;
   const discount = coupon ? Math.min(coupon.discountBaht, c.totalBaht) : 0;
   const payBaht = c.totalBaht - discount;
@@ -288,7 +290,10 @@ function CartDrawer() {
               <PassIcon src={p.iconUrl} name={p.name} color={p.color} className="size-14 rounded-xl" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{p.name}</p>
-                <p className="text-sm text-muted">{formatNumber(p.priceRobux)} R$</p>
+                <p className="text-sm text-muted">
+                  {formatNumber(p.priceRobux)} R$
+                  {packDeal(p, c.rate) && <span className="ml-1.5 whitespace-nowrap text-xs font-bold text-leaf">ประหยัด ฿{formatNumber(packDeal(p, c.rate)!.save * c.qty[p.id])}</span>}
+                </p>
               </div>
               <div className="flex items-center gap-1 rounded-xl bg-black/30 p-1">
                 <button className="grid size-8 place-items-center rounded-lg hover:bg-white/10" onClick={() => c.setQty(p.id, c.qty[p.id] - 1)} aria-label="ลด">
@@ -346,6 +351,11 @@ function CartDrawer() {
                   <span className="text-gradient text-3xl font-extrabold">฿{formatNumber(payBaht)}</span>
                 </span>
               </div>
+              {packSave > 0 && (
+                <p className="flex items-center justify-end gap-1 text-sm font-bold text-leaf">
+                  <PiggyBank className="size-4" /> ซื้อแพ็คประหยัดไป ฿{formatNumber(packSave)}
+                </p>
+              )}
             </div>
 
             {c.signedIn &&

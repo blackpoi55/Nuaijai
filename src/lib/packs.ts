@@ -18,3 +18,14 @@ export function forGame(passKeys: string[]): string[] {
     return p ? Array.from({ length: p.n }, () => p.base) : [k];
   });
 }
+
+/** ความคุ้มของแพ็ค (บาท) เทียบซื้อทีละชิ้น: full = ราคาซื้อแยก, save = ประหยัด, each = ตกชิ้นละ */
+export function packDeal(p: { passKey: string; priceRobux: number; compareRobux: number | null }, rate: number) {
+  if (!p.compareRobux) return null;
+  const full = Math.ceil(p.compareRobux / rate);
+  const pay = Math.ceil(p.priceRobux / rate);
+  const save = full - pay;
+  if (save <= 0) return null;
+  const n = packOf(p.passKey)?.n ?? null;
+  return { full, pay, save, off: Math.round((save / full) * 100), n, unit: n ? Math.ceil(p.compareRobux / n / rate) : null, each: n ? pay / n : null };
+}
