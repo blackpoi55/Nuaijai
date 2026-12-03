@@ -42,10 +42,20 @@ function SaleBadge({ p, upcoming }: { p: PublicProduct; upcoming?: boolean }) {
   );
 }
 
+/** แพ็ค: ราคาซื้อแยก (บาท) และลดกี่ % */
+function packDeal(p: PublicProduct, rate: number) {
+  if (!p.compareRobux) return null;
+  const full = itemBaht(p.compareRobux, rate);
+  const pay = itemBaht(p.priceRobux, rate);
+  const off = Math.round((1 - pay / full) * 100);
+  return off > 0 ? { full, off } : null;
+}
+
 export function ProductCard({ p, index = 0, upcoming = false }: { p: PublicProduct; index?: number; upcoming?: boolean }) {
   const { rate, qty, add } = useCart();
   const [open, setOpen] = useState(false);
   const inCart = qty[p.id] ?? 0;
+  const deal = packDeal(p, rate);
 
   return (
     <>
@@ -59,6 +69,9 @@ export function ProductCard({ p, index = 0, upcoming = false }: { p: PublicProdu
           <PassIcon src={p.iconUrl} name={p.name} color={p.color} className="aspect-square w-full transition-transform duration-700 group-hover:scale-[1.04]" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/50 to-transparent" />
           <SaleBadge p={p} upcoming={upcoming} />
+          {deal && !p.saleEnd && !upcoming && (
+            <span className="absolute left-2.5 top-2.5 rounded-xl bg-danger px-2.5 py-1 text-xs font-bold text-white shadow-lg">ลด {deal.off}%</span>
+          )}
           {inCart > 0 && (
             <span className="absolute bottom-2.5 right-2.5 grid size-6 place-items-center rounded-full bg-gold text-[11px] font-bold text-ink">{inCart}</span>
           )}
@@ -67,7 +80,13 @@ export function ProductCard({ p, index = 0, upcoming = false }: { p: PublicProdu
           <h3 className="line-clamp-1 text-base font-medium sm:text-lg">{p.name}</h3>
           <div className="mt-auto flex items-end justify-between gap-2 pt-2">
             <div className="leading-tight">
-              <p className="text-[11px] text-dim">{formatNumber(p.priceRobux)} R$</p>
+              {deal ? (
+                <p className="text-[11px] text-dim">
+                  ซื้อแยก <span className="line-through">฿{formatNumber(deal.full)}</span>
+                </p>
+              ) : (
+                <p className="text-[11px] text-dim">{formatNumber(p.priceRobux)} R$</p>
+              )}
               <p className="font-display text-xl font-semibold text-gold sm:text-2xl">฿{formatNumber(itemBaht(p.priceRobux, rate))}</p>
             </div>
             {upcoming ? (
@@ -97,6 +116,7 @@ export function ProductCard({ p, index = 0, upcoming = false }: { p: PublicProdu
 
 export function PerksModal({ p, onClose, upcoming = false }: { p: PublicProduct; onClose: () => void; upcoming?: boolean }) {
   const { rate } = useCart();
+  const deal = packDeal(p, rate);
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", h);
@@ -155,7 +175,15 @@ export function PerksModal({ p, onClose, upcoming = false }: { p: PublicProduct;
             </ul>
             <div className="mt-7 flex items-center justify-between gap-3">
               <div className="leading-tight">
-                <p className="text-xs text-dim">{formatNumber(p.priceRobux)} R$</p>
+                <p className="text-xs text-dim">
+                  {deal ? (
+                    <>
+                      ซื้อแยก <span className="line-through">฿{formatNumber(deal.full)}</span> • <b className="text-danger">ลด {deal.off}%</b>
+                    </>
+                  ) : (
+                    `${formatNumber(p.priceRobux)} R$`
+                  )}
+                </p>
                 <p className="font-display text-3xl font-semibold text-gold">฿{formatNumber(itemBaht(p.priceRobux, rate))}</p>
               </div>
               {upcoming ? (

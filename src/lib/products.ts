@@ -3,6 +3,7 @@ import { asc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Product } from "@/db/schema";
 import { SEED_ITEMS, SEED_PASSES } from "@/data/passes";
+import { packOf } from "./packs";
 import { getThumbs } from "./thumbs";
 
 export type PublicProduct = {
@@ -18,6 +19,8 @@ export type PublicProduct = {
   featured: boolean;
   saleStart: string | null;
   saleEnd: string | null;
+  /** แพ็ค: ราคาถ้าซื้อแยกทีละชิ้น (Robux) ไว้โชว์ว่าประหยัดเท่าไหร่ • null = ไม่ใช่แพ็ค */
+  compareRobux: number | null;
 };
 
 /** URL รูปไอคอน: ใช้ URL CDN ที่ขอมาแล้ว (thumbs) ถ้ามี ไม่งั้นใช้ route สำรอง /api/thumb */
@@ -55,7 +58,19 @@ export function toPublic(p: Product, thumbs?: Map<number, string>): PublicProduc
     featured: p.featured,
     saleStart: p.saleStart ? p.saleStart.toISOString() : null,
     saleEnd: p.saleEnd ? p.saleEnd.toISOString() : null,
+    compareRobux: null,
   };
+}
+
+/** แพ็ค (เช่น box_plus_x5): ใส่ราคาซื้อแยกของชิ้นเดี่ยว × จำนวน */
+function withCompare(list: PublicProduct[], all: Product[]): PublicProduct[] {
+  const byKey = new Map(all.map((p) => [p.passKey, p]));
+  return list.map((p) => {
+    const pk = packOf(p.passKey);
+    const base = pk && byKey.get(pk.base);
+    const full = base ? base.priceRobux * pk!.n : 0;
+    return full > p.priceRobux ? { ...p, compareRobux: full } : p;
+  });
 }
 
 /** ใส่สินค้าตั้งต้นจากเกมที่ยังไม่มีในตาราง (ทำครั้งเดียวต่อเซิร์ฟเวอร์ ของที่แอดมินแก้แล้วไม่ถูกทับ) */
@@ -110,7 +125,7 @@ export async function listOnSale(): Promise<PublicProduct[]> {
   const now = new Date();
   const onSale = all.filter((p) => isOnSale(p, now));
   const thumbs = await thumbsFor(onSale);
-  return onSale.map((p) => toPublic(p, thumbs));
+  return withCompare(onSale.map((p) => toPublic(p, thumbs)), all);
 }
 
 /** ของที่จะวางขายเร็วๆ นี้ เรียงตามวันเปิดขาย */

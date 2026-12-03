@@ -3,6 +3,7 @@ import { and, eq, lt, sql } from "drizzle-orm";
 import { after, NextResponse } from "next/server";
 import { getDb, schema } from "@/db";
 import { normalizeCode, normalizeGiftCode } from "@/lib/codes";
+import { forGame } from "@/lib/packs";
 import { notifyUser } from "@/lib/notify";
 
 // เรียกจากเซิร์ฟเวอร์เกม (HttpService) เท่านั้น — ต้องมี header x-api-key = GAME_API_KEY
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
   if (c.status === "revoked") return NextResponse.json({ ok: false, error: "nocode" });
 
   if (c.status === "used") {
-    if (c.usedByRobloxId === userId) return NextResponse.json({ ok: true, passes: c.passKeys, again: true });
+    if (c.usedByRobloxId === userId) return NextResponse.json({ ok: true, passes: forGame(c.passKeys), again: true });
     return NextResponse.json({ ok: false, error: "used" });
   }
 
@@ -76,7 +77,7 @@ export async function POST(req: Request) {
     .returning({ passKeys: schema.codes.passKeys });
   if (!claimed) {
     const [again] = await db.select().from(schema.codes).where(eq(schema.codes.id, c.id)).limit(1);
-    if (again?.status === "used" && again.usedByRobloxId === userId) return NextResponse.json({ ok: true, passes: again.passKeys, again: true });
+    if (again?.status === "used" && again.usedByRobloxId === userId) return NextResponse.json({ ok: true, passes: forGame(again.passKeys), again: true });
     return NextResponse.json({ ok: false, error: "used" });
   }
 
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
     });
   });
 
-  return NextResponse.json({ ok: true, passes: claimed.passKeys });
+  return NextResponse.json({ ok: true, passes: forGame(claimed.passKeys) });
 }
 
 /** โค้ดแจกของแอดมิน: คนละครั้งต่อ Roblox ID, ครบจำนวนแล้วปิดเอง */
@@ -114,7 +115,7 @@ async function redeemGift(code: string, userId: number, owned: string[], level: 
   const bound = g.noTrade ? { bound: true } : {};
   // เซิร์ฟเวอร์เกมรุ่นเก่าใส่ของแบบเทรดได้ → ไม่ให้ใช้โค้ดห้ามเทรดที่นั่น (ไม่นับว่าใช้แล้ว)
   if (g.noTrade && !canBind) return NextResponse.json({ ok: false, error: "update" });
-  if (mine) return NextResponse.json({ ok: true, passes: g.passKeys, again: true, ...bound });
+  if (mine) return NextResponse.json({ ok: true, passes: forGame(g.passKeys), again: true, ...bound });
 
   const now = new Date();
   if (g.startsAt && g.startsAt > now) return NextResponse.json({ ok: false, error: "notyet" });
@@ -144,7 +145,7 @@ async function redeemGift(code: string, userId: number, owned: string[], level: 
     throw e;
   });
   if (res === "soldout") return NextResponse.json({ ok: false, error: "soldout" });
-  if (res === "again") return NextResponse.json({ ok: true, passes: g.passKeys, again: true, ...bound });
+  if (res === "again") return NextResponse.json({ ok: true, passes: forGame(g.passKeys), again: true, ...bound });
 
   if (!name)
     after(async () => {
@@ -155,7 +156,7 @@ async function redeemGift(code: string, userId: number, owned: string[], level: 
           .set({ name: r.name, displayName: displayName ?? r.displayName })
           .where(and(eq(schema.giftRedemptions.giftId, g.id), eq(schema.giftRedemptions.robloxId, userId)));
     });
-  return NextResponse.json({ ok: true, passes: g.passKeys, ...bound });
+  return NextResponse.json({ ok: true, passes: forGame(g.passKeys), ...bound });
 }
 
 export async function GET(req: Request) {
