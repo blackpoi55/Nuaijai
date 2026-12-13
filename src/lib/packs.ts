@@ -15,7 +15,7 @@ export function packOf(passKey: string): { base: string; n: number } | null {
 export const BUNDLES: Record<string, { keys: string[]; icon: string }> = {
   farmworker_all: {
     keys: ["farmworker_mining", "farmworker_wood", "farmworker_orchard", "farmworker_herbs", "farmworker_beach"],
-    icon: "/bundles/farmworker.webp",
+    icon: "/bundles/farmworker-2.webp",
   },
 };
 
