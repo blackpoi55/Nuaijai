@@ -12,6 +12,7 @@ export type ShopSettings = {
   contactUrl: string; // ลิงก์ทักแอดมิน (Discord) ให้ตรวจสลิปเร็ว
   wheelOpen: boolean; // วงล้อเสี่ยงโชค
   bahtPerSpin: number; // ซื้อสะสมกี่บาทได้ 1 สิทธิ์หมุน
+  promoCoupon: string; // โค้ดส่วนลดที่ขึ้นป้ายโฆษณาหน้าแรก (ว่าง = ไม่มีป้าย) เลือกในหน้า /admin/coupons
   streamMode: StreamMode; // ระบบสตรีมเมอร์ TikTok: on = เปิดใช้งาน • test = เฉพาะผู้ทดสอบ • off = ปิด
 };
 
@@ -29,6 +30,7 @@ const DEFAULTS: ShopSettings = {
   contactUrl: "https://discord.com/users/335392827938832384",
   wheelOpen: true,
   bahtPerSpin: 100,
+  promoCoupon: "",
   streamMode: "on",
 };
 

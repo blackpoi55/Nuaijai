@@ -1,12 +1,13 @@
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { couponLabel } from "@/lib/coupons";
+import { getSettings } from "@/lib/settings";
 import { PageTitle, thaiDate } from "../ui";
-import { BatchActions, CouponForm, CouponToggle } from "./client";
+import { BatchActions, CouponForm, CouponToggle, PromoToggle } from "./client";
 
 export default async function AdminCoupons() {
   const db = await getDb();
-  const rows = await db.select().from(schema.coupons).orderBy(desc(schema.coupons.id)).limit(1000);
+  const [rows, st] = await Promise.all([db.select().from(schema.coupons).orderBy(desc(schema.coupons.id)).limit(1000), getSettings()]);
 
   // ใครใช้คูปองไปบ้าง (ล่าสุด)
   const ids = rows.map((r) => r.id);
@@ -70,7 +71,12 @@ export default async function AdminCoupons() {
                         {usedBy.get(c.id)?.length ? ` • ${usedBy.get(c.id)!.slice(0, 3).join(", ")}${usedBy.get(c.id)!.length > 3 ? "…" : ""}` : ""}
                       </p>
                     </div>
-                    <CouponToggle id={c.id} active={c.active} />
+                    <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                      {c.kind === "discount" && !c.ownerId && (items.length === 1 || st.promoCoupon === c.code) && (c.active || st.promoCoupon === c.code) && (
+                        <PromoToggle id={c.id} on={st.promoCoupon === c.code} />
+                      )}
+                      <CouponToggle id={c.id} active={c.active} />
+                    </div>
                   </div>
                 ))}
               </div>

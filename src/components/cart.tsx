@@ -23,6 +23,8 @@ type Ctx = {
   myCoupons: MyCoupon[];
   /** เปิดตะกร้าพร้อมใส่คูปองนี้ให้ (เช่น กดจากหน้าโค้ดของฉัน) */
   openCartWithCoupon: (code: string) => void;
+  /** จำโค้ดไว้ใส่ให้ตอนเปิดตะกร้า (ยังไม่เปิดตะกร้า) */
+  requestCoupon: (code: string) => void;
   requestedCoupon: string | null;
   clearRequestedCoupon: () => void;
   rate: number;
@@ -123,6 +125,7 @@ export function CartProvider({
       setRequestedCoupon(code);
       setOpen(true);
     },
+    requestCoupon: setRequestedCoupon,
     requestedCoupon,
     clearRequestedCoupon: () => setRequestedCoupon(null),
     rate,

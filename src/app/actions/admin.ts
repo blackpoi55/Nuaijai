@@ -434,6 +434,16 @@ export async function toggleCouponAction(id: number, active: boolean) {
   revalidatePath("/admin/coupons");
 }
 
+/** เลือกคูปองที่ขึ้นป้ายโฆษณาหน้าแรก (ได้ทีละอัน) • show=false = เอาป้ายลง */
+export async function setPromoCouponAction(id: number, show: boolean) {
+  await requireAdmin();
+  const db = await getDb();
+  const [c] = await db.select().from(schema.coupons).where(eq(schema.coupons.id, id)).limit(1);
+  if (!c || c.kind !== "discount" || c.ownerId) return;
+  await saveSettings({ promoCoupon: show ? c.code : "" });
+  revalidatePath("/", "layout");
+}
+
 export async function toggleCouponBatchAction(batch: string, active: boolean) {
   await requireAdmin();
   const db = await getDb();

@@ -4,16 +4,27 @@ import { HeroCard } from "@/components/hero-card";
 import { BonusStrip } from "@/components/bonus-bar";
 import { DropTicker, FestivalDrop } from "@/components/festival-drop";
 import { listBonusTiers } from "@/lib/bonus";
+import { PromoBanner } from "@/components/promo-banner";
 import { ProductCard } from "@/components/product-card";
+import { getCurrentUser } from "@/lib/auth";
 import { festivalOf } from "@/lib/festivals";
 import type { PublicProduct } from "@/lib/products";
 import { listOnSale, listUpcoming } from "@/lib/products";
+import { getPromo } from "@/lib/promo";
 import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [products, upcoming, st, bonusTiers] = await Promise.all([listOnSale(), listUpcoming(), getSettings(), listBonusTiers().catch(() => [])]);
+  const [products, upcoming, st, bonusTiers, promo] = await Promise.all([
+    listOnSale(),
+    listUpcoming(),
+    getSettings(),
+    listBonusTiers().catch(() => []),
+    getCurrentUser()
+      .then((u) => getPromo(u?.id ?? null))
+      .catch(() => null),
+  ]);
   const featured = products.find((p) => p.featured) ?? products[0];
   const passes = products.filter((p) => p.kind === "pass");
   const permanent = passes.filter((p) => !p.saleEnd);
@@ -30,8 +41,10 @@ export default async function Home() {
 
   return (
     <div className="mx-auto max-w-6xl px-4">
+      {promo && <PromoBanner promo={promo} />}
+
       {/* ---------------- HERO ---------------- */}
-      <section className="grid items-center gap-14 pb-20 pt-12 md:grid-cols-[1.1fr_1fr] md:pb-28 md:pt-24">
+      <section className={`grid items-center gap-14 pb-20 pt-12 md:grid-cols-[1.1fr_1fr] md:pb-28 ${promo ? "md:pt-16" : "md:pt-24"}`}>
         <div className="animate-rise">
           {ticker && <DropTicker {...ticker} />}
           <p className="eyebrow">Nuaijai · Pass Collection</p>

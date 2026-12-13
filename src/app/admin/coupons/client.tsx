@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Check, Copy, Plus } from "lucide-react";
-import { createCouponsAction, deleteUnusedCouponsAction, toggleCouponAction, toggleCouponBatchAction } from "@/app/actions/admin";
+import { Check, Copy, Megaphone, Plus } from "lucide-react";
+import { createCouponsAction, deleteUnusedCouponsAction, setPromoCouponAction, toggleCouponAction, toggleCouponBatchAction } from "@/app/actions/admin";
 
 export function CouponForm() {
   const [state, action, pending] = useActionState(createCouponsAction, undefined);
@@ -127,6 +127,21 @@ export function CouponToggle({ id, active }: { id: number; active: boolean }) {
       className={`chip shrink-0 cursor-pointer ${active ? "border-leaf/30 bg-leaf/10 text-leaf" : "text-dim"}`}
     >
       {active ? "เปิด" : "ปิด"}
+    </button>
+  );
+}
+
+/** ขึ้นป้ายโฆษณาหน้าแรก (ได้ทีละโค้ด) */
+export function PromoToggle({ id, on }: { id: number; on: boolean }) {
+  const [pending, start] = useTransition();
+  return (
+    <button
+      disabled={pending}
+      onClick={() => start(() => setPromoCouponAction(id, !on))}
+      className={`chip shrink-0 cursor-pointer ${on ? "border-gold/40 bg-gold/15 text-gold" : "text-muted"}`}
+      title={on ? "กดเพื่อเอาป้ายลงจากหน้าแรก" : "กดเพื่อขึ้นป้ายโฆษณาบนหน้าแรก (แทนป้ายเดิม)"}
+    >
+      <Megaphone className="size-3.5" /> {on ? "ขึ้นป้ายอยู่" : "ขึ้นป้ายหน้าแรก"}
     </button>
   );
 }
