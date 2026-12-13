@@ -2,7 +2,7 @@ import "server-only";
 import { asc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { BonusRule, Product } from "@/db/schema";
-import { iconUrl, listAllProducts, thumbsFor } from "./products";
+import { productIcon, listAllProducts, thumbsFor } from "./products";
 import type { BonusTier } from "./bonus-shared";
 
 /** ขั้นของแถมที่ใช้ได้ตอนนี้ (เปิดอยู่ + อยู่ในช่วงเวลา + สินค้ายังมีในร้าน) เรียงยอดน้อยไปมาก */
@@ -41,7 +41,7 @@ export async function listBonusTiers(): Promise<BonusTier[]> {
     name: product.name,
     qty: bonusQty(rule, product),
     color: product.color,
-    iconUrl: iconUrl(product.iconAssetId, thumbs),
+    iconUrl: productIcon(product, thumbs),
     endsAt: rule.endsAt ? rule.endsAt.toISOString() : null,
   }));
 }

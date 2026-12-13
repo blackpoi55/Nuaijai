@@ -67,7 +67,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "used" });
   }
 
-  const dup = c.passKeys.filter((k) => owned.includes(k));
+  const dup = forGame(c.passKeys).filter((k) => owned.includes(k));
   if (dup.length) return NextResponse.json({ ok: false, error: "owned", passes: dup });
 
   const [claimed] = await db
@@ -123,7 +123,7 @@ async function redeemGift(code: string, userId: number, owned: string[], level: 
   // เซิร์ฟเวอร์เกมรุ่นเก่าไม่ส่งเลเวลมา → โค้ดที่จำกัดเลเวลใช้ไม่ได้ (ปลอดภัยไว้ก่อน)
   if (g.minLevel > 0 && (level === null || level < g.minLevel)) return NextResponse.json({ ok: false, error: "level", need: g.minLevel });
   if (g.usedCount >= g.maxUses) return NextResponse.json({ ok: false, error: "soldout" });
-  const dup = g.passKeys.filter((k) => owned.includes(k));
+  const dup = forGame(g.passKeys).filter((k) => owned.includes(k));
   if (dup.length) return NextResponse.json({ ok: false, error: "owned", passes: dup });
 
   const res = await db.transaction(async (tx) => {

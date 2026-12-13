@@ -68,7 +68,7 @@ export function ProductCard({ p, index = 0, upcoming = false }: { p: PublicProdu
             </span>
           )}
           {deal?.n && (
-            <span className="absolute bottom-2 left-2 rounded-xl bg-black/70 px-2.5 py-0.5 font-display text-lg font-extrabold text-white backdrop-blur sm:bottom-2.5 sm:left-2.5">×{deal.n}</span>
+            <span className="absolute bottom-2 left-2 rounded-xl bg-black/70 px-2.5 py-0.5 font-display text-lg font-extrabold text-white backdrop-blur sm:bottom-2.5 sm:left-2.5">{deal.bundle ? `${deal.n} พาส` : `×${deal.n}`}</span>
           )}
           {inCart > 0 && (
             <span className="absolute bottom-2.5 right-2.5 grid size-6 place-items-center rounded-full bg-gold text-[11px] font-bold text-ink">{inCart}</span>
@@ -175,7 +175,7 @@ export function PerksModal({ p, onClose, upcoming = false }: { p: PublicProduct;
                   <p className="mt-0.5 text-xs text-muted">
                     {deal.n && deal.unit ? `ซื้อทีละชิ้น ${deal.n} × ฿${formatNumber(deal.unit)} = ` : "ซื้อแยก "}
                     <span className="line-through">฿{formatNumber(deal.full)}</span> → แพ็คนี้ ฿{formatNumber(deal.pay)}
-                    {deal.each && <> • ตกชิ้นละ ฿{deal.each.toLocaleString("th-TH", { maximumFractionDigits: 2 })}</>}
+                    {deal.each && <> • ตก{deal.bundle ? "พาส" : "ชิ้น"}ละ ฿{deal.each.toLocaleString("th-TH", { maximumFractionDigits: 2 })}</>}
                   </p>
                 </div>
               </div>

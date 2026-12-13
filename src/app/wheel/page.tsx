@@ -4,7 +4,7 @@ import { getDb, schema } from "@/db";
 import { LuckyWheel } from "@/components/lucky-wheel";
 import { getCurrentUser } from "@/lib/auth";
 import { formatNumber } from "@/lib/pricing";
-import { iconUrl, listAllProducts, thumbsFor } from "@/lib/products";
+import { listAllProducts, productIcon, thumbsFor } from "@/lib/products";
 import { getSettings } from "@/lib/settings";
 import { available, listPrizes, toPublicPrizes, type PublicPrize } from "@/lib/wheel";
 import { Coins, Sparkles, TicketPercent, Gift } from "lucide-react";
@@ -20,7 +20,7 @@ export default async function WheelPage() {
   // รูปไอเทมของรางวัลแบบไอเทม
   const prods = (await listAllProducts()).filter((p) => onWheel.some((w) => w.passKey === p.passKey));
   const thumbs = await thumbsFor(prods);
-  const images = Object.fromEntries(prods.map((p) => [p.passKey, iconUrl(p.iconAssetId, thumbs) ?? ""]).filter(([, u]) => u));
+  const images = Object.fromEntries(prods.map((p) => [p.passKey, productIcon(p, thumbs) ?? ""]).filter(([, u]) => u));
   const prizes = toPublicPrizes(onWheel, images);
   const db = await getDb();
   const mine = user ? await db.select().from(schema.wheelSpins).where(eq(schema.wheelSpins.userId, user.id)).orderBy(desc(schema.wheelSpins.id)).limit(8) : [];

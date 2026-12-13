@@ -12,6 +12,7 @@ import { bonusName } from "@/lib/bonus-shared";
 import { discountFor, findUsableCoupon } from "@/lib/coupons";
 import { getCurrentUser } from "@/lib/auth";
 import { newCode } from "@/lib/codes";
+import { hasDuplicatePass } from "@/lib/packs";
 import { cartBaht, formatBaht } from "@/lib/pricing";
 import { isOnSale } from "@/lib/products";
 import { MAX_SLIP_BAHT, MIN_SLIP_BAHT } from "@/lib/promptpay";
@@ -243,7 +244,7 @@ export async function checkoutAction(input: CheckoutInput): Promise<CheckoutResu
     if (!p || !isOnSale(p, now)) return { ok: false, message: "มีของบางชิ้นในตะกร้าหมดเวลาขายแล้ว ลองรีเฟรชหน้า" };
     items.push({ productId: p.id, passKey: p.passKey, kind: p.kind, name: p.name, priceRobux: p.priceRobux, qty: q });
   }
-  if (mode === "single" && items.some((i) => i.kind === "pass" && i.qty > 1)) {
+  if (mode === "single" && hasDuplicatePass(items)) {
     return { ok: false, message: "โค้ดรวมใส่พาสเดียวกันซ้ำไม่ได้ (คนหนึ่งมีพาสได้ชิ้นเดียว) — เลือก ‘แยกโค้ดทีละชิ้น’" };
   }
 

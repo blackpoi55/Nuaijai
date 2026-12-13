@@ -10,7 +10,7 @@ import type { PublicProduct } from "@/lib/products";
 import { cartBaht, formatBaht, formatNumber } from "@/lib/pricing";
 import type { BonusTier } from "@/lib/bonus-shared";
 import { BonusBar } from "./bonus-bar";
-import { packDeal } from "@/lib/packs";
+import { hasDuplicatePass, packDeal } from "@/lib/packs";
 import { PassIcon } from "./ui";
 
 type Mode = "single" | "split";
@@ -196,7 +196,7 @@ function CartDrawer() {
   const [checking, startCheck] = useTransition();
 
   const lines = c.products.filter((p) => c.qty[p.id]);
-  const hasMulti = lines.some((p) => p.kind === "pass" && c.qty[p.id] > 1);
+  const hasMulti = hasDuplicatePass(lines.map((p) => ({ passKey: p.passKey, kind: p.kind, qty: c.qty[p.id] })));
   const effMode: Mode = hasMulti ? "split" : mode;
   const packSave = lines.reduce((s, p) => s + (packDeal(p, c.rate)?.save ?? 0) * c.qty[p.id], 0);
   const codeCount = effMode === "single" ? (lines.length ? 1 : 0) : c.count;
@@ -329,7 +329,7 @@ function CartDrawer() {
             </div>
             <p className="-mt-2 text-xs text-dim">
               {effMode === "single" ? "กรอกครั้งเดียวได้ครบทุกชิ้น เหมาะกับใช้เอง" : "ได้โค้ดหลายใบ แจกเพื่อนได้คนละใบ"}
-              {hasMulti && " • มีพาสที่ซื้อมากกว่า 1 เลยต้องแยกโค้ด"}
+              {hasMulti && " • มีพาสซ้ำกัน เลยต้องแยกโค้ด"}
             </p>
 
             <div className="space-y-1.5 text-sm">

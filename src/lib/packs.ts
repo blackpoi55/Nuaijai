@@ -11,12 +11,27 @@ export function packOf(passKey: string): { base: string; n: number } | null {
   return n >= 2 && n <= 500 ? { base: m[1], n } : null;
 }
 
-/** id ที่ส่งให้เกม: แพ็คแตกเป็นของชิ้นเดียวตามจำนวน */
+/** แพ็ครวมพาสหลายอย่าง (โค้ดเดียวได้ครบ) — เกมไม่รู้จักรหัสนี้ ตอนส่งให้เกมแตกเป็นพาสจริงทีละอัน */
+export const BUNDLES: Record<string, { keys: string[]; icon: string }> = {
+  farmworker_all: {
+    keys: ["farmworker_mining", "farmworker_wood", "farmworker_orchard", "farmworker_herbs", "farmworker_beach"],
+    icon: "/bundles/farmworker.webp",
+  },
+};
+
+/** id ที่ส่งให้เกม: แพ็คแตกเป็นของชิ้นเดียวตามจำนวน • แพ็ครวมแตกเป็นพาสทุกอันในแพ็ค */
 export function forGame(passKeys: string[]): string[] {
   return passKeys.flatMap((k) => {
+    if (Object.hasOwn(BUNDLES, k)) return BUNDLES[k].keys;
     const p = packOf(k);
     return p ? Array.from({ length: p.n }, () => p.base) : [k];
   });
+}
+
+/** พาสที่จะซ้ำกันถ้ารวมในโค้ดเดียว (คนหนึ่งมีพาสได้ชิ้นเดียว) เช่น ซื้อพาสเดี่ยวพร้อมแพ็ครวมที่มีพาสนั้นอยู่แล้ว */
+export function hasDuplicatePass(items: { passKey: string; kind?: string; qty: number }[]): boolean {
+  const keys = forGame(items.filter((i) => i.kind === "pass").flatMap((i) => Array.from({ length: i.qty }, () => i.passKey)));
+  return new Set(keys).size < keys.length;
 }
 
 /** ความคุ้มของแพ็ค (บาท) เทียบซื้อทีละชิ้น: full = ราคาซื้อแยก, save = ประหยัด, each = ตกชิ้นละ */
@@ -26,6 +41,7 @@ export function packDeal(p: { passKey: string; priceRobux: number; compareRobux:
   const pay = Math.ceil(p.priceRobux / rate);
   const save = full - pay;
   if (save <= 0) return null;
-  const n = packOf(p.passKey)?.n ?? null;
-  return { full, pay, save, off: Math.round((save / full) * 100), n, unit: n ? Math.ceil(p.compareRobux / n / rate) : null, each: n ? pay / n : null };
+  const bundle = Object.hasOwn(BUNDLES, p.passKey) ? BUNDLES[p.passKey] : null;
+  const n = bundle?.keys.length ?? packOf(p.passKey)?.n ?? null;
+  return { full, pay, save, off: Math.round((save / full) * 100), n, bundle: !!bundle, unit: n && !bundle ? Math.ceil(p.compareRobux / n / rate) : null, each: n ? pay / n : null };
 }

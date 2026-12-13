@@ -3,7 +3,7 @@ import { asc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Product } from "@/db/schema";
 import { SEED_ITEMS, SEED_PASSES } from "@/data/passes";
-import { packOf } from "./packs";
+import { BUNDLES, packOf } from "./packs";
 import { getThumbs } from "./thumbs";
 
 export type PublicProduct = {
@@ -27,6 +27,11 @@ export type PublicProduct = {
 export function iconUrl(assetId: number | null | undefined, thumbs?: Map<number, string>) {
   if (!assetId) return null;
   return thumbs?.get(assetId) ?? `/api/thumb/${assetId}`;
+}
+
+/** รูปของสินค้า: แพ็ครวมที่ไม่ได้ตั้งไอคอน Roblox ใช้รูปรวมของแพ็ค */
+export function productIcon(p: Pick<Product, "iconAssetId" | "passKey">, thumbs?: Map<number, string>) {
+  return iconUrl(p.iconAssetId, thumbs) ?? (Object.hasOwn(BUNDLES, p.passKey) ? BUNDLES[p.passKey].icon : null);
 }
 
 /** ขอรูปของสินค้าทั้งหมดในครั้งเดียว */
@@ -53,7 +58,7 @@ export function toPublic(p: Product, thumbs?: Map<number, string>): PublicProduc
     blurb: p.blurb,
     perks: p.perks ?? [],
     color: p.color,
-    iconUrl: iconUrl(p.iconAssetId, thumbs),
+    iconUrl: productIcon(p, thumbs),
     priceRobux: p.priceRobux,
     featured: p.featured,
     saleStart: p.saleStart ? p.saleStart.toISOString() : null,
@@ -62,10 +67,15 @@ export function toPublic(p: Product, thumbs?: Map<number, string>): PublicProduc
   };
 }
 
-/** แพ็ค (เช่น box_plus_x5): ใส่ราคาซื้อแยกของชิ้นเดี่ยว × จำนวน */
+/** แพ็ค (เช่น box_plus_x5): ใส่ราคาซื้อแยกของชิ้นเดี่ยว × จำนวน • แพ็ครวม: ราคาทุกพาสในแพ็ครวมกัน */
 function withCompare(list: PublicProduct[], all: Product[]): PublicProduct[] {
   const byKey = new Map(all.map((p) => [p.passKey, p]));
   return list.map((p) => {
+    if (Object.hasOwn(BUNDLES, p.passKey)) {
+      const parts = BUNDLES[p.passKey].keys.map((k) => byKey.get(k));
+      const sum = parts.every(Boolean) ? parts.reduce((s, x) => s + x!.priceRobux, 0) : 0;
+      return sum > p.priceRobux ? { ...p, compareRobux: sum } : p;
+    }
     const pk = packOf(p.passKey);
     const base = pk && byKey.get(pk.base);
     const full = base ? base.priceRobux * pk!.n : 0;
