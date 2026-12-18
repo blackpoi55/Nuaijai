@@ -17,6 +17,10 @@ export const BUNDLES: Record<string, { keys: string[]; icon: string }> = {
     keys: ["farmworker_mining", "farmworker_wood", "farmworker_orchard", "farmworker_herbs", "farmworker_beach"],
     icon: "/bundles/farmworker-2.webp",
   },
+  nyt_all: {
+    keys: ["nyt_soda", "nyt_siamsi", "nyt_bell", "nyt_crown", "chair_nytpan", "nyt_pack", "car_nytlamb"],
+    icon: "/bundles/newyear.webp",
+  },
 };
 
 /** id ที่ส่งให้เกม: แพ็คแตกเป็นของชิ้นเดียวตามจำนวน • แพ็ครวมแตกเป็นพาสทุกอันในแพ็ค */
